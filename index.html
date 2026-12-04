@@ -5106,6 +5106,9 @@
                 return;
             }
 
+            const selectedOption = state.quiz.shuffledOptions[qId].find(option => option.id === ans.selectedId);
+            if (!confirm(`Confirma a alternativa ${selectedOption.letra} como sua resposta?`)) return;
+
             const isRight = ans.selectedId === q.corretaId;
             ans.confirmed = true;
             ans.status = isRight ? "right" : "wrong";
@@ -5140,9 +5143,15 @@
 
         function goToQuizQuestion(index) {
             if (!state.quiz) return;
+            if (index < 0 || index >= state.quiz.questionIds.length) return;
+
             // Pausa o tick da questão anterior caso pendente
             const prevId = state.quiz.questionIds[state.quiz.currentIndex];
             const prevAns = state.quiz.answers[prevId];
+            if (index > state.quiz.currentIndex && state.quiz.mode === "estudo" && !prevAns?.confirmed) {
+                alert("Confirme sua resposta antes de avançar para a próxima questão.");
+                return;
+            }
             if (prevAns && !prevAns.confirmed && prevAns.status === "pending") {
                 const now = Date.now();
                 const delta = Math.floor((now - prevAns.lastTickAt) / 1000);
@@ -5921,7 +5930,7 @@
           <div>
             <div style="font-weight:800; font-size:0.98rem;">${qz.title}</div>
             <div style="font-size:0.8rem; color:var(--text-secondary);">
-              Modo: <strong>${qz.mode === "estudo" ? "Estudo (Correção Imediata)" : "Avaliação (Gabarito ao Final)"}</strong> • Item ${qz.currentIndex + 1} de ${qz.questionIds.length}
+              Modo: <strong>${qz.mode === "estudo" ? "Estudo (Correção após confirmação)" : "Avaliação (Gabarito ao Final)"}</strong> • Item ${qz.currentIndex + 1} de ${qz.questionIds.length}
             </div>
           </div>
 
@@ -5990,7 +5999,7 @@
                 </button>
               ` : ""}
               ${qz.currentIndex < qz.questionIds.length - 1 ? `
-                <button class="btn btn-primary" onclick="goToQuizQuestion(${qz.currentIndex + 1})">
+                <button class="btn btn-primary" ${qz.mode === "estudo" && !ans.confirmed ? "disabled" : ""} onclick="goToQuizQuestion(${qz.currentIndex + 1})">
                   PRÓXIMA QUESTÃO →
                 </button>
               ` : ""}
